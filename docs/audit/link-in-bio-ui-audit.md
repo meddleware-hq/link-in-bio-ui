@@ -10,7 +10,7 @@
   signing-flow, network-binding and chain-access rows: the app builds no transaction). AUDIT_TEMPLATE_AUTH.md is not triggered: the app
   issues, verifies and holds no credential (the session cookie is HttpOnly and the service's; the console's session is Cloudflare
   Access's); it only runs the browser's WebAuthn ceremony and asks the wallet to sign the service's message.
-**Deployment status:** image `quay.io/meddleware-org/link-in-bio-ui:0.0.1` deployed digest-pinned (`sha256:6393f0a7…f165f`,
+**Deployment status:** image `quay.io/meddleware/link-in-bio-ui:0.0.1` deployed digest-pinned (`sha256:6393f0a7…f165f`,
   `config/images.yaml`; `post-bootstrap/link-in-bio/hosted/ui-deployment.yaml`, testnet, sign-up closed). `package.json` 0.0.2 is on
   `main` (02a4bac), not tagged; this pass's fixes go out with the next tag.
 **Review date:** 2026-11-18
@@ -28,10 +28,10 @@
 **VITE_\* inventory:** `VITE_TERMS_URL` — terms link — baked — not per network — no ids · `VITE_PRIVACY_URL` — privacy link — baked —
   no · `VITE_E2E` — the e2e build's mock wallet, only with `--mode e2e` (`assertE2eOnlyInE2eMode` throws otherwise) — no ids. The
   Sui network, product name, hosts and price come from `GET /api/v1/instance` at run time.
-**Images:** `quay.io/meddleware-org/link-in-bio-ui` and `docker.io/<ns>/link-in-bio-ui` (0.0.1, index digest above); self-hosted mirror
+**Images:** `quay.io/meddleware/link-in-bio-ui` and `docker.io/<ns>/link-in-bio-ui` (0.0.1, index digest above); self-hosted mirror
   best-effort
 **Base images:** build `node:26-slim@sha256:0d1e3358…1dd4` ($BUILDPLATFORM) · runtime
-  `quay.io/meddleware-org/static-server:0.1.12@sha256:f2cdfac6…052d`
+  `quay.io/meddleware/static-server:0.1.12@sha256:f2cdfac6…052d`
 **Runtime user:** 65534:65534   **Runtime FS:** read-only root (the Deployment and `scripts/smoke.sh`)
 **Deployed by:** `post-bootstrap/link-in-bio/hosted/ui-deployment.yaml` via `overlays/default` (digest from `config/images.yaml`)
 **Build args:** `VITE_TERMS_URL`, `VITE_PRIVACY_URL`, `CHAIN_PAYMENTS_ORIGIN`, `SUI_RPC_ORIGIN` (both origins checked to be a bare

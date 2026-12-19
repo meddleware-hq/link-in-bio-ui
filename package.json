@@ -7,7 +7,7 @@
   "license": "0BSD",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/meddleware-org/link-in-bio-ui.git"
+    "url": "git+https://github.com/meddleware-hq/link-in-bio-ui.git"
   },
   "type": "module",
   "scripts": {

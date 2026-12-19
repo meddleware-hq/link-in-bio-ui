@@ -2,7 +2,7 @@
 
 The user interface of the hosted Link in Bio service: signing up and in, the page editor, billing, the account, the report form, the
 operator console and the local editor. A Vue 3 single-page app on `@meddleware/ui`, served by static-server, and exported as
-`LinkInBioView` for embedding. Backend: [link-in-bio-service](https://github.com/meddleware-org/link-in-bio-service). It is an image only;
+`LinkInBioView` for embedding. Backend: [link-in-bio-service](https://github.com/meddleware-hq/link-in-bio-service). It is an image only;
 nothing is published to npm.
 
 | Path | Area | What it does |

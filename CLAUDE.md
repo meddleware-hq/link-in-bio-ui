@@ -1,7 +1,7 @@
 # CLAUDE.md — link-in-bio-ui
 
 The user interface of the hosted Link in Bio service. See [README.md](README.md) and the service's
-[HOSTED.md](https://github.com/meddleware-org/link-in-bio-service/blob/main/docs/HOSTED.md).
+[HOSTED.md](https://github.com/meddleware-hq/link-in-bio-service/blob/main/docs/HOSTED.md).
 
 ## Invariants
 
