@@ -1,0 +1,64 @@
+// The flows of FU-0148, written once for both screen readers. Each flow walks the page with the reader's own "next item" command and
+// keeps what was spoken, so a person can read the transcript. The spike asserts only what a screen reader must always say (the page
+// heading, a field's name, the save result); it never asserts a whole transcript, because the wording belongs to the reader and its
+// version. The transcripts are attached to the test (and uploaded by the workflow) for the maintainer to read.
+import type { Page, TestInfo } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { signedIn, tab } from '../e2e/open.js'
+
+/** The part of Guidepup's NVDA and VoiceOver objects the flows use; both have these. */
+export interface Reader {
+  next(): Promise<void>
+  press(key: string): Promise<void>
+  act(): Promise<void>
+  lastSpokenPhrase(): Promise<string>
+  spokenPhraseLog(): Promise<string[]>
+}
+
+/** Move to the next item `steps` times, so the transcript covers the region. */
+async function walk(reader: Reader, steps: number) {
+  for (let i = 0; i < steps; i += 1) await reader.next()
+}
+
+/** Attach the transcript to the test so the workflow uploads it. */
+async function record(info: TestInfo, name: string, reader: Reader) {
+  await info.attach(name, { body: (await reader.spokenPhraseLog()).join('\n'), contentType: 'text/plain' })
+}
+
+/** The editor: the page heading, a field's name, adding a link, and a refused save with its summary. */
+export async function editorFlow(page: Page, reader: Reader, info: TestInfo) {
+  await signedIn(page)
+  await walk(reader, 12)
+  const heard = (await reader.spokenPhraseLog()).join('\n')
+  expect(heard).toMatch(/Your page/)
+  await page.getByLabel('Name', { exact: true }).fill('')
+  await page.locator('#f-item-code-url').fill('http://code.example.org/ada')
+  await page.getByRole('button', { name: 'Save', exact: true }).focus()
+  await reader.act()
+  await expect(page.getByRole('region', { name: 'The page was not saved' })).toBeFocused()
+  await walk(reader, 4)
+  await record(info, 'editor-refused-save', reader)
+}
+
+/** Reordering by keyboard: what is announced when a link moves. */
+export async function reorderFlow(page: Page, reader: Reader, info: TestInfo) {
+  await signedIn(page)
+  await page.getByRole('button', { name: 'Move down (My website)' }).focus()
+  await reader.act()
+  await expect(page.getByText('Moved “My website” down: now 2 of 3.')).toBeAttached()
+  await walk(reader, 3)
+  await record(info, 'editor-reorder', reader)
+}
+
+/** The crypto checkout: price, fee, then the wallet button. */
+export async function checkoutFlow(page: Page, reader: Reader, info: TestInfo) {
+  await signedIn(page)
+  await tab(page, 'Billing').click()
+  await page.getByRole('radio', { name: /^SUI/ }).check()
+  await page.getByRole('button', { name: 'Continue to payment' }).click()
+  await page.getByRole('button', { name: 'Get the exact price' }).focus()
+  await reader.act()
+  await expect(page.getByText('Platform fee (included)')).toBeVisible()
+  await walk(reader, 8)
+  await record(info, 'checkout-price-and-fee', reader)
+}

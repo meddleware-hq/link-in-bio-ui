@@ -1,0 +1,113 @@
+# Screen-reader spike (FU-0148): drives NVDA (Windows, Firefox) and VoiceOver (macOS, Safari) through Guidepup over the editor, a keyboard
+# reorder and the crypto checkout, and uploads what each reader said as artifacts for a person to read. Manual dispatch only: it is a
+# spike on standard hosted runners (free for public repositories; no larger or paid runners), and whether a hosted macOS runner can run
+# VoiceOver at all is part of what it finds out. A failed job here is a finding, not a broken build; record it in FU-0148.
+name: Screen reader (manual)
+
+on:
+  workflow_dispatch:
+
+# DO_NOT_TRACK asks the tools run here not to send usage data.
+env:
+  DO_NOT_TRACK: "1"
+
+# Read-only: no job here writes to the repository.
+permissions:
+  contents: read
+
+jobs:
+  # NVDA with Firefox on Windows.
+  nvda:
+    name: NVDA + Firefox
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      # Actions are pinned to a commit hash, with the version as a comment so Dependabot can update both.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Node 26, the fleet baseline.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+          cache: npm
+
+      # Guidepup's own setup installs and configures NVDA on the runner.
+      - uses: guidepup/setup-action@acf1a64cc26292ebe0db6a28d1341bd1bae93c65 # 0.21.0
+
+      # A clean install from the lock file; --ignore-scripts as everywhere in the fleet.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      # Guidepup is deliberately not a dependency of the app (it would add a Windows and macOS only tool to every install), so it is added for this run only.
+      - name: Add Guidepup for this run
+        run: npm install --no-save --ignore-scripts @guidepup/playwright
+
+      # Playwright's own Firefox, with its system dependencies.
+      - name: Install Firefox
+        run: npx playwright install --with-deps firefox
+
+      # The specs: one worker, the firefox project.
+      - name: Run the NVDA flows
+        run: npx playwright test --config playwright.sr.config.ts --project=firefox nvda.spec.ts
+        env:
+          CI: "true"
+
+      # The spoken-phrase transcripts and the report, kept even when a flow fails.
+      - name: Upload what NVDA said
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nvda-transcripts
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: warn
+
+  # VoiceOver with Safari (WebKit) on macOS.
+  voiceover:
+    name: VoiceOver + Safari
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      # Actions are pinned to a commit hash, with the version as a comment so Dependabot can update both.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Node 26, the fleet baseline.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+          cache: npm
+
+      # Guidepup's own setup lets VoiceOver be scripted on the runner.
+      - uses: guidepup/setup-action@acf1a64cc26292ebe0db6a28d1341bd1bae93c65 # 0.21.0
+
+      # A clean install from the lock file; --ignore-scripts as everywhere in the fleet.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      # Guidepup is added for this run only (see the NVDA job).
+      - name: Add Guidepup for this run
+        run: npm install --no-save --ignore-scripts @guidepup/playwright
+
+      # Playwright's WebKit.
+      - name: Install WebKit
+        run: npx playwright install --with-deps webkit
+
+      # The specs: one worker, the webkit project.
+      - name: Run the VoiceOver flows
+        run: npx playwright test --config playwright.sr.config.ts --project=webkit voiceover.spec.ts
+        env:
+          CI: "true"
+
+      # The spoken-phrase transcripts and the report, kept even when a flow fails.
+      - name: Upload what VoiceOver said
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: voiceover-transcripts
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: warn
