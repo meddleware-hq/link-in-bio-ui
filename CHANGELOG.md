@@ -1,6 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [0.0.17] - 2026-12-20
+
+### Changed
+
+- Platform packages moved to their latest releases (`@meddleware/chain-payments-client` 0.0.5, `@meddleware/chain-payments-kit` 0.0.7, `@meddleware/ui` 0.1.52, `@meddleware/design-tokens` 0.1.19, `@meddleware/wallet-adapter` 0.0.29, `@meddleware/web-utils` 0.0.10, `@meddleware/frontend-config` 0.0.24).
+- The browser-test workflow is read from `meddleware-hq/web-foundation`, and a release reads the green CI result of the tagged commit instead of running the CI again.
+- A manual screen-reader workflow (NVDA with Firefox, VoiceOver with Safari, driven by Guidepup) records the spoken phrases of the main flows as artifacts.
 
 ## [0.0.16] - 2026-12-19
 
