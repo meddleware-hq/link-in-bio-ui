@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.0.18] - 2026-12-20
+
+### Fixed
+
+- The release workflow now builds the image: the merge-and-sign job was skipped when the green-CI read made the fallback CI job skip, so the previous release published to npm without an image. Every job below the fallback has an explicit condition.
+
 ## [0.0.17] - 2026-12-20
 
 ### Changed
