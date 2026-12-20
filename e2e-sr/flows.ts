@@ -27,13 +27,16 @@ async function record(info: TestInfo, name: string, reader: Reader) {
 
 /** The editor: the page heading, a field's name, adding a link, and a refused save with its summary. */
 export async function editorFlow(page: Page, reader: Reader, info: TestInfo) {
+  // Signed in as the fake service's user, then twelve items of the page, so the heading and the first fields are in the transcript.
   await signedIn(page)
   await walk(reader, 12)
   const heard = (await reader.spokenPhraseLog()).join('\n')
   expect(heard).toMatch(/Your page/)
+  // An empty name and a link that is not https make the service refuse the save, which is the announcement under test.
   await page.getByLabel('Name', { exact: true }).fill('')
   await page.locator('#f-item-code-url').fill('http://code.example.org/ada')
   await page.getByRole('button', { name: 'Save', exact: true }).focus()
+  // The reader activates the focused Save button (Enter), as a screen-reader user would; focus must land on the summary.
   await reader.act()
   await expect(page.getByRole('region', { name: 'The page was not saved' })).toBeFocused()
   await walk(reader, 4)
@@ -43,6 +46,7 @@ export async function editorFlow(page: Page, reader: Reader, info: TestInfo) {
 /** Reordering by keyboard: what is announced when a link moves. */
 export async function reorderFlow(page: Page, reader: Reader, info: TestInfo) {
   await signedIn(page)
+  // Focus the move-down button of the first link and activate it through the reader.
   await page.getByRole('button', { name: 'Move down (My website)' }).focus()
   await reader.act()
   await expect(page.getByText('Moved “My website” down: now 2 of 3.')).toBeAttached()
@@ -54,6 +58,7 @@ export async function reorderFlow(page: Page, reader: Reader, info: TestInfo) {
 export async function checkoutFlow(page: Page, reader: Reader, info: TestInfo) {
   await signedIn(page)
   await tab(page, 'Billing').click()
+  // Pay in SUI: the fake service offers one method, and the quote it gets is fixed, so the transcript is the same on every run.
   await page.getByRole('radio', { name: /^SUI/ }).check()
   await page.getByRole('button', { name: 'Continue to payment' }).click()
   await page.getByRole('button', { name: 'Get the exact price' }).focus()
