@@ -12,6 +12,7 @@ export interface Reader {
   press(key: string): Promise<void>
   act(): Promise<void>
   lastSpokenPhrase(): Promise<string>
+  navigateToWebContent(): Promise<void>
   spokenPhraseLog(): Promise<string[]>
 }
 
@@ -29,6 +30,8 @@ async function record(info: TestInfo, name: string, reader: Reader) {
 export async function editorFlow(page: Page, reader: Reader, info: TestInfo) {
   // Signed in as the fake service's user, then twelve items of the page, so the heading and the first fields are in the transcript.
   await signedIn(page)
+  // Hand the reader's cursor to the page, not the browser's own toolbar or the window title.
+  await reader.navigateToWebContent()
   await walk(reader, 12)
   const heard = (await reader.spokenPhraseLog()).join('\n')
   expect(heard).toMatch(/Your page/)
@@ -46,6 +49,8 @@ export async function editorFlow(page: Page, reader: Reader, info: TestInfo) {
 /** Reordering by keyboard: what is announced when a link moves. */
 export async function reorderFlow(page: Page, reader: Reader, info: TestInfo) {
   await signedIn(page)
+  // Hand the reader's cursor to the page, not the browser's own toolbar or the window title.
+  await reader.navigateToWebContent()
   // Focus the move-down button of the first link and activate it through the reader.
   await page.getByRole('button', { name: 'Move down (My website)' }).focus()
   await reader.act()
@@ -57,6 +62,8 @@ export async function reorderFlow(page: Page, reader: Reader, info: TestInfo) {
 /** The crypto checkout: price, fee, then the wallet button. */
 export async function checkoutFlow(page: Page, reader: Reader, info: TestInfo) {
   await signedIn(page)
+  // Hand the reader's cursor to the page, not the browser's own toolbar or the window title.
+  await reader.navigateToWebContent()
   await tab(page, 'Billing').click()
   // Pay in SUI: the fake service offers one method, and the quote it gets is fixed, so the transcript is the same on every run.
   await page.getByRole('radio', { name: /^SUI/ }).check()

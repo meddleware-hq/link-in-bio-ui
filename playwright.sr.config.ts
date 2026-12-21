@@ -10,5 +10,14 @@ export default definePlaywrightConfig({
   browsers: 'all',
   testDir: './e2e-sr',
   command: 'node e2e-sr/serve.mjs',
-  extra: { workers: 1, fullyParallel: false, retries: 0, timeout: 180_000 },
+  // headless: false because a screen reader reads the windows of the desktop: the first run (2026-12-21) used the default headless browser, and
+  // NVDA said "blank" while VoiceOver read its own preferences window. `use` replaces the shared defaults whole, so the base URL, the
+  // viewport and the trace setting are repeated here.
+  extra: {
+    workers: 1,
+    fullyParallel: false,
+    retries: 0,
+    timeout: 180_000,
+    use: { baseURL: 'http://localhost:4299', viewport: { width: 1280, height: 900 }, trace: 'retain-on-failure', headless: false },
+  },
 })
