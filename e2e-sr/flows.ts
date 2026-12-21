@@ -21,6 +21,14 @@ async function walk(reader: Reader, steps: number) {
   for (let i = 0; i < steps; i += 1) await reader.next()
 }
 
+/** Move on until `wanted` has been spoken, at most `limit` times: the number of items before a heading differs between readers. */
+async function walkUntil(reader: Reader, wanted: RegExp, limit: number) {
+  for (let i = 0; i < limit; i += 1) {
+    if (wanted.test((await reader.spokenPhraseLog()).join('\n'))) return
+    await reader.next()
+  }
+}
+
 /** Attach the transcript to the test so the workflow uploads it. */
 async function record(info: TestInfo, name: string, reader: Reader) {
   await info.attach(name, { body: (await reader.spokenPhraseLog()).join('\n'), contentType: 'text/plain' })
@@ -28,13 +36,14 @@ async function record(info: TestInfo, name: string, reader: Reader) {
 
 /** The editor: the page heading, a field's name, adding a link, and a refused save with its summary. */
 export async function editorFlow(page: Page, reader: Reader, info: TestInfo) {
-  // Signed in as the fake service's user, then twelve items of the page, so the heading and the first fields are in the transcript.
+  // Signed in as the fake service's user, then on through the page until its heading is spoken, so the heading and the first fields are in the transcript.
   await signedIn(page)
   // Hand the reader's cursor to the page, not the browser's own toolbar or the window title.
   await reader.navigateToWebContent()
-  await walk(reader, 12)
-  const heard = (await reader.spokenPhraseLog()).join('\n')
-  expect(heard).toMatch(/Your page/)
+  await walkUntil(reader, /Your page/, 60)
+  // Kept before it is asserted: when the heading is never heard, the transcript is the finding.
+  await record(info, 'editor-intro', reader)
+  expect((await reader.spokenPhraseLog()).join('\n')).toMatch(/Your page/)
   // An empty name and a link that is not https make the service refuse the save, which is the announcement under test.
   await page.getByLabel('Name', { exact: true }).fill('')
   await page.locator('#f-item-code-url').fill('http://code.example.org/ada')
@@ -54,9 +63,9 @@ export async function reorderFlow(page: Page, reader: Reader, info: TestInfo) {
   // Focus the move-down button of the first link and activate it through the reader.
   await page.getByRole('button', { name: 'Move down (My website)' }).focus()
   await reader.act()
-  await expect(page.getByText('Moved “My website” down: now 2 of 3.')).toBeAttached()
   await walk(reader, 3)
   await record(info, 'editor-reorder', reader)
+  await expect(page.getByText('Moved “My website” down: now 2 of 3.')).toBeAttached()
 }
 
 /** The crypto checkout: price, fee, then the wallet button. */
@@ -70,7 +79,7 @@ export async function checkoutFlow(page: Page, reader: Reader, info: TestInfo) {
   await page.getByRole('button', { name: 'Continue to payment' }).click()
   await page.getByRole('button', { name: 'Get the exact price' }).focus()
   await reader.act()
-  await expect(page.getByText('Platform fee (included)')).toBeVisible()
   await walk(reader, 8)
   await record(info, 'checkout-price-and-fee', reader)
+  await expect(page.getByText('Platform fee (included)')).toBeVisible()
 }
