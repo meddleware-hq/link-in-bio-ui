@@ -32,8 +32,10 @@ jobs:
           node-version: '26'
           cache: npm
 
-      # Guidepup's own setup installs and configures NVDA on the runner.
-      - uses: guidepup/setup-action@acf1a64cc26292ebe0db6a28d1341bd1bae93c65 # 0.21.0
+      # Guidepup's setup action is no longer supported; its README points to the @guidepup/setup CLI. `setup` configures the operating
+      # system once (the --ci flag removes the prompts), `install` fetches the screen reader assets for the installed Guidepup version.
+      - name: Set up the machine for NVDA
+        run: npx --yes @guidepup/setup@0.30.0 setup --ci
 
       # A clean install from the lock file; --ignore-scripts as everywhere in the fleet.
       - name: Install dependencies
@@ -42,6 +44,10 @@ jobs:
       # Guidepup is deliberately not a dependency of the app (it would add a Windows and macOS only tool to every install), so it is added for this run only.
       - name: Add Guidepup for this run
         run: npm install --no-save --ignore-scripts @guidepup/playwright
+
+      # The assets the installed Guidepup version needs.
+      - name: Install the screen reader assets
+        run: npx --yes @guidepup/setup@0.30.0 install
 
       # Playwright's own Firefox, with its system dependencies.
       - name: Install Firefox
@@ -80,8 +86,10 @@ jobs:
           node-version: '26'
           cache: npm
 
-      # Guidepup's own setup lets VoiceOver be scripted on the runner.
-      - uses: guidepup/setup-action@acf1a64cc26292ebe0db6a28d1341bd1bae93c65 # 0.21.0
+      # Guidepup's setup action is no longer supported; its README points to the @guidepup/setup CLI. `setup` configures the operating
+      # system once (the --ci flag removes the prompts), `install` fetches the screen reader assets for the installed Guidepup version.
+      - name: Set up the machine for VoiceOver
+        run: npx --yes @guidepup/setup@0.30.0 setup --ci
 
       # A clean install from the lock file; --ignore-scripts as everywhere in the fleet.
       - name: Install dependencies
@@ -90,6 +98,10 @@ jobs:
       # Guidepup is added for this run only (see the NVDA job).
       - name: Add Guidepup for this run
         run: npm install --no-save --ignore-scripts @guidepup/playwright
+
+      # The assets the installed Guidepup version needs.
+      - name: Install the screen reader assets
+        run: npx --yes @guidepup/setup@0.30.0 install
 
       # Playwright's WebKit.
       - name: Install WebKit

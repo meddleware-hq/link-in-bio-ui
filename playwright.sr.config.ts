@@ -9,6 +9,6 @@ export default definePlaywrightConfig({
   port: 4299,
   browsers: 'all',
   testDir: './e2e-sr',
-  command: 'npm run build:e2e && CHAIN_PAYMENTS_ORIGIN=https://pay.example.org npx vite preview --outDir dist-e2e --port 4299 --strictPort',
+  command: 'node e2e-sr/serve.mjs',
   extra: { workers: 1, fullyParallel: false, retries: 0, timeout: 180_000 },
 })
