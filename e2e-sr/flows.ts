@@ -2,6 +2,7 @@
 // keeps what was spoken, so a person can read the transcript. The spike asserts only what a screen reader must always say (the page
 // heading, a field's name, the save result); it never asserts a whole transcript, because the wording belongs to the reader and its
 // version. The transcripts are attached to the test (and uploaded by the workflow) for the maintainer to read.
+import { mkdirSync, writeFileSync } from 'node:fs'
 import type { Page, TestInfo } from '@playwright/test'
 import { expect } from '@playwright/test'
 import { signedIn, tab } from '../e2e/open.js'
@@ -31,7 +32,11 @@ async function walkUntil(reader: Reader, wanted: RegExp, limit: number) {
 
 /** Attach the transcript to the test so the workflow uploads it. */
 async function record(info: TestInfo, name: string, reader: Reader) {
-  await info.attach(name, { body: (await reader.spokenPhraseLog()).join('\n'), contentType: 'text/plain' })
+  const spoken = (await reader.spokenPhraseLog()).join('\n')
+  await info.attach(name, { body: spoken, contentType: 'text/plain' })
+  // Also a plain file: a passing run keeps its attachments only inside the HTML report, and the maintainer reads these.
+  mkdirSync('transcripts', { recursive: true })
+  writeFileSync(`transcripts/${info.project.name}-${name}.txt`, `${spoken}\n`)
 }
 
 /** The editor: the page heading, a field's name, adding a link, and a refused save with its summary. */
