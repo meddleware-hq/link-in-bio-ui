@@ -248,7 +248,7 @@ describe('the report form', () => {
 describe('the console', () => {
   it.each([
     [401, 'Sign in through your access gate'],
-    [403, 'Sign in through your access gate'],
+    [403, 'This account cannot use the console'],
     [503, 'The console is not available'],
   ] as const)('a %s from the admin API says “%s”', async (status, words) => {
     const s = new FakeService()
@@ -256,6 +256,18 @@ describe('the console', () => {
     open('/admin/', s)
     await settle()
     expect(w!.find('h2').text()).toBe(words)
+  })
+
+  // Reloading cannot restart a sign-in that the gate holds an old session for: both signed-out pages carry the gate's own sign-out, which returns to the console's start page.
+  it.each([401, 403] as const)('a %s offers to end the gate’s session and sign in again, returning to the console', async (status) => {
+    const s = new FakeService()
+    s.gate = status
+    open('/admin/', s)
+    await settle()
+    const href = w!.find('a.gate-restart').attributes('href') ?? ''
+    expect(href).toContain('/cdn-cgi/access/logout?returnTo=')
+    expect(decodeURIComponent(href)).toContain('/admin/')
+    w!.unmount()
   })
 
   // A service that signs operators in itself names where a sign-in starts; the console then offers that as a link, and only a same-site /auth/ path is believed.

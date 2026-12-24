@@ -63,7 +63,8 @@ provideConsole({
 // Who the operator is, once known.
 const operator = ref<Operator | null>(null)
 // Where the access gate check stands.
-const gate = ref<'loading' | 'ok' | 'signin' | 'unavailable' | 'error'>('loading')
+// `forbidden` is a person who is signed in but is not an operator (a 403), which is a different thing to do about than signing in.
+const gate = ref<'loading' | 'ok' | 'signin' | 'forbidden' | 'unavailable' | 'error'>('loading')
 // The service's own words (503) or a failure.
 const problem = ref('')
 // Where a sign-in starts, when the service named it with its 401 (the platform's identity provider).
@@ -78,10 +79,14 @@ onMounted(async () => {
     gate.value = 'ok'
   } catch (e) {
     // Not signed in through the gate.
-    if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
+    if (e instanceof ApiError && e.status === 401) {
       gate.value = 'signin'
       // A service that signs operators in itself says where.
       signInPath.value = e.signIn
+    }
+    // Signed in, but the service says this account is not an operator: signing in again would change nothing, so say so and offer the way out.
+    else if (e instanceof ApiError && e.status === 403) {
+      gate.value = 'forbidden'
     }
     // The console cannot be used now; the service's words say why.
     else if (e instanceof ApiError && e.status === 503) {
@@ -131,6 +136,14 @@ function reload(): void {
       <h2>Sign in through your access gate</h2>
       <p>This console is behind the deployment’s access gate. Sign in there, then reload this page.</p>
       <p><UiButton @click="reload">Reload</UiButton></p>
+      <!-- Reloading cannot help when the gate still holds an old session: ending that session sends the browser through a fresh sign-in. A link, because it moves the browser to the gate and back. -->
+      <p>Still here after signing in? <a class="gate-restart" :href="accessSignOut">End the gate’s session and sign in again</a>.</p>
+    </template>
+    <!-- Signed in, but not an operator. -->
+    <template v-else-if="gate === 'forbidden'">
+      <h2>This account cannot use the console</h2>
+      <p>You are signed in, but the service does not list this account as an operator of Link in Bio. Signing in again with the same account will not change that.</p>
+      <p><a class="gate-restart" :href="accessSignOut">End the gate’s session and sign in with another account</a>.</p>
     </template>
     <!-- The console cannot be used now. -->
     <template v-else-if="gate === 'unavailable'">
