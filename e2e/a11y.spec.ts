@@ -26,7 +26,7 @@ async function section(page: Page, name: string, heading = name) {
 }
 
 /** The console with the admin API answering `gate`. */
-async function gate(page: Page, status: 403 | 503) {
+async function gate(page: Page, status: 401 | 403 | 503) {
   const service = new FakeService()
   service.gate = status
   await open(page, '/admin/', service)
@@ -151,9 +151,15 @@ defineA11ySuite(
       await page.getByRole('button', { name: 'Send the report' }).click()
       await expect(page.getByRole('heading', { name: 'Thank you: your report was sent' })).toBeVisible()
     },
+    // A 401: not signed in through the gate.
     'console sign-in': async (page) => {
-      await gate(page, 403)
+      await gate(page, 401)
       await expect(page.getByRole('heading', { level: 2, name: 'Sign in through your access gate' })).toBeVisible()
+    },
+    // A 403: signed in, but not an operator (signing in again with the same account would not help).
+    'console forbidden': async (page) => {
+      await gate(page, 403)
+      await expect(page.getByRole('heading', { level: 2, name: 'This account cannot use the console' })).toBeVisible()
     },
     'console unavailable': async (page) => {
       await gate(page, 503)

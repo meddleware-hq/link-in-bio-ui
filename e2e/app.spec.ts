@@ -214,12 +214,19 @@ test('the console: deciding a report in the queue', async ({ page }) => {
   expect(problems).toEqual([])
 })
 
-// The console says what to do when the gate has not signed the operator in, or the console is not available.
+// The console says what to do when the gate has not signed the operator in, when the account is not an operator, or when the console is not available.
 test('the console says what to do when the gate has not signed the operator in, or the console is not available', async ({ page }) => {
   const s = new FakeService()
-  s.gate = 403
+  s.gate = 401
   await open(page, '/admin/', s)
   await expect(page.getByRole('heading', { level: 2, name: 'Sign in through your access gate' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'End the gate’s session and sign in again' })).toBeVisible()
+  // A 403 is a signed-in account that is not an operator: its own page, with the way to another account and no sign-in prompt.
+  s.gate = 403
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 2, name: 'This account cannot use the console' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'End the gate’s session and sign in with another account' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Sign in through your access gate' })).toHaveCount(0)
   s.gate = 503
   await page.reload()
   await expect(page.getByRole('heading', { level: 2, name: 'The console is not available' })).toBeVisible()
